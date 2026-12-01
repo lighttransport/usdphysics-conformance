@@ -1,0 +1,8 @@
+name = "physspec"
+defaultTargets = ["PhysSpec"]
+
+# Core Lean only: no Mathlib dependency, so a fresh checkout builds in seconds.
+
+[[lean_lib]]
+name = "PhysSpec"
+

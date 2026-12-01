@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Replay the PHYS findings against stock OpenUSD (usd-core wheel).
+
+Each check authors a tiny in-memory stage and asserts what the reference parser
+(`UsdPhysics.LoadUsdPhysicsFromRange`) and schema API report. Exit 0 = every
+observation matches the claim in verif/lean/ISSUES.md; 77 = pxr not importable (skip).
+"""
+import math
+import sys
+import warnings
+
+warnings.simplefilter('ignore')
+try:
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
+except ImportError:
+    print('SKIP: pxr not importable')
+    sys.exit(77)
+
+failures = []
+
+
+def check(ident, cond, detail):
+    print(('ok   ' if cond else 'FAIL ') + ident + ': ' + detail)
+    if not cond:
+        failures.append(ident)
+
+
+def load(stage):
+    return UsdPhysics.LoadUsdPhysicsFromRange(stage, [Sdf.Path.absoluteRootPath])
+
+
+def descs(records, kind):
+    return {str(p): d for p, d in zip(*records[kind])} if kind in records else {}
+
+
+st = Usd.Stage.CreateInMemory()
+UsdGeom.SetStageUpAxis(st, 'Z')
+UsdPhysics.Scene.Define(st, '/Scene').CreateGravityMagnitudeAttr(-9.81)
+body = UsdGeom.Xform.Define(st, '/B')
+UsdPhysics.RigidBodyAPI.Apply(body.GetPrim())
+for name, (lo, hi) in {'inv': (10, 5), 'eq': (5, 5)}.items():
+    j = UsdPhysics.RevoluteJoint.Define(st, '/J_' + name)
+    j.CreateBody0Rel().SetTargets(['/B'])
+    j.CreateAxisAttr('X')
+    j.CreateLowerLimitAttr(lo)
+    j.CreateUpperLimitAttr(hi)
+dang = UsdPhysics.RevoluteJoint.Define(st, '/J_dangling')
+dang.CreateBody0Rel().SetTargets(['/Nope'])
+anchor = UsdPhysics.RevoluteJoint.Define(st, '/J_anchor')
+mesh = UsdGeom.Mesh.Define(st, '/M')
+UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+mca = UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim())
+mca.CreateApproximationAttr('sdf')
+mass = UsdPhysics.MassAPI.Apply(mesh.GetPrim())
+
+rec = load(st)
+joints = descs(rec, UsdPhysics.ObjectType.RevoluteJoint)
+
+# PHYS-001: fallback principalAxes is the zero quaternion (not unit); authoring axes alone is accepted.
+q = mass.GetPrincipalAxesAttr().Get()
+check('PHYS-001', abs(q.GetReal()) + sum(abs(c) for c in q.GetImaginary()) == 0
+      and mass.GetDiagonalInertiaAttr().Get() == Gf.Vec3f(0, 0, 0),
+      f'fallback principalAxes={q} is not unit; diagonalInertia fallback {mass.GetDiagonalInertiaAttr().Get()}')
+mass.CreatePrincipalAxesAttr(Gf.Quatf(1, 0, 0, 0))
+check('PHYS-001', mass.GetPrincipalAxesAttr().Get() == Gf.Quatf(1, 0, 0, 0)
+      and mass.GetDiagonalInertiaAttr().Get() == Gf.Vec3f(0, 0, 0),
+      'principalAxes authored without diagonalInertia is accepted without diagnostic')
+
+# PHYS-002: fallback sentinel is all -inf; a partly infinite vector is accepted unchanged.
+com = mass.GetCenterOfMassAttr().Get()
+check('PHYS-002', all(math.isinf(c) and c < 0 for c in com), f'fallback centerOfMass={com}')
+mass.CreateCenterOfMassAttr(Gf.Vec3f(0, -math.inf, 1))
+com = mass.GetCenterOfMassAttr().Get()
+check('PHYS-002', com[0] == 0 and com[1] == -math.inf and com[2] == 1, f'partly infinite centerOfMass kept: {com}')
+
+# PHYS-003: negative mass is stored and returned as authored.
+mass.CreateMassAttr(-10)
+check('PHYS-003', mass.GetMassAttr().Get() == -10, f'mass={mass.GetMassAttr().Get()}')
+
+# PHYS-004: the parser reports an inverted and an equal limit pair verbatim, flagged enabled;
+# no "locked" notion exists in the descriptor.
+inv, eq = joints['/J_inv'], joints['/J_eq']
+check('PHYS-004', inv.limit.enabled and (inv.limit.lower, inv.limit.upper) == (10, 5)
+      and eq.limit.enabled and (eq.limit.lower, eq.limit.upper) == (5, 5),
+      f'inverted ({inv.limit.lower},{inv.limit.upper}) and equal ({eq.limit.lower},{eq.limit.upper}) pairs passed through')
+
+# PHYS-005: a target to a missing prim yields the same descriptor body as no target at all.
+d, a = joints['/J_dangling'], joints['/J_anchor']
+check('PHYS-005', str(d.body0) == str(a.body0) == '' and str(d.rel0) in ('', '/Nope') ,
+      f'dangling body0={str(d.body0)!r} rel0={str(d.rel0)!r}; unauthored body0={str(a.body0)!r}')
+
+# PHYS-006: allowedTokens is the closed six-token list; 'sdf' is accepted and reported verbatim.
+tokens = list(mca.GetApproximationAttr().GetMetadata('allowedTokens'))
+mesh_desc = list(descs(rec, UsdPhysics.ObjectType.MeshShape).values())[0]
+check('PHYS-006', tokens == ['none', 'convexDecomposition', 'convexHull', 'boundingSphere',
+                             'boundingCube', 'meshSimplification'] and mesh_desc.approximation == 'sdf',
+      f'allowedTokens={tokens}; parser approximation={mesh_desc.approximation!r}')
+
+# PHYS-010: the scene descriptor carries the authored negative magnitude; the text calls it a request.
+scene = list(descs(rec, UsdPhysics.ObjectType.Scene).values())[0]
+check('PHYS-010', abs(scene.gravityMagnitude + 9.81) < 1e-5,
+      f'authored -9.81 reported as {scene.gravityMagnitude} (not replaced by earth gravity)')
+
+print(f'{len(failures)} failing observation(s)')
+sys.exit(1 if failures else 0)
