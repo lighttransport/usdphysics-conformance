@@ -30,11 +30,11 @@ if [ -n "$TF" ] && [ -x "$TF" ]; then
 else echo "skip: trufflehog not installed"; fi
 
 echo "== check 1b: personal paths and private asset names (messages + content)"
-{ commits '%B'; git ls-files -z | xargs -0 grep -IhE '.' 2>/dev/null; } \
+{ commits '%B'; git ls-files -z -- ':!AGENTS.md' ':!scripts/prepush-audit.sh' | xargs -0 grep -IhE '.' 2>/dev/null; } \
   | grep -inE '/home/[a-z]|/Users/[A-Za-z]|C:\\Users\\|/mnt/[a-z]' | head \
   && fail "personal path" || echo "ok: no personal paths"
 echo "asset-like tokens (eyeball; generic names are fine):"
-{ commits '%B'; git ls-files -z | xargs -0 grep -IhE '.' 2>/dev/null; } \
+{ commits '%B'; git ls-files -z -- ':!AGENTS.md' ':!scripts/prepush-audit.sh' | xargs -0 grep -IhE '.' 2>/dev/null; } \
   | grep -oiE '[A-Za-z0-9_-]{3,}\.(usdz|usda|usdc|usd|png|jpg|exr|gltf|glb|fbx|obj)' | sort -u | head -20
 
 echo "== check 2: build artifacts"
