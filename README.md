@@ -6,7 +6,7 @@ registry of findings in three groups:
 
 - **specification** gaps and inconsistencies (`PHYS-NNN`), each with a kernel-checked witness,
 - **implementation** defects found in LightUSD while running the model against real assets (`IMPL-NNN`),
-- **dataset** defects in the NVIDIA-style SimReady physics assets (`DATA-NNN`).
+- **dataset** defects in the public NVIDIA [SimReady assets](https://huggingface.co/datasets/nvidia/simready-assets) (`DATA-NNN`).
 
 Structure and conventions follow [materialx-conformance](https://github.com/lighttransport/materialx-conformance);
 the broader USD model lives in [usdspec-conformance](https://github.com/lighttransport/usdspec-conformance)

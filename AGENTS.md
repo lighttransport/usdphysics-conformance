@@ -42,8 +42,9 @@ force or `--force-with-lease`) complete every step. Skipping one is a defect.
      The script also lists asset-like filenames (`*.usd*`, images, meshes): **eyeball every one**.
      Generic names and public sample names are fine; private or customer asset names must be
      replaced with generic wording. The SimReady asset names in `verif/lean/ISSUES.md`
-     (`DATA-NNN`) are the one deliberate exception: confirm with the user that the dataset may
-     be named publicly before the first push.
+     (`DATA-NNN`) are the one deliberate exception: the dataset is public
+     (<https://huggingface.co/datasets/nvidia/simready-assets>) and the registry carries its
+     provenance.
    - **Check 2, build artifacts:** `build/`, `.lake/`, object files, wheels, CMake state,
      `__pycache__` must not be tracked.
    - **Check 3, binary and asset data:** no `.usdc/.usdz`, meshes, EXR/HDR/TIFF, PDFs, AI tool

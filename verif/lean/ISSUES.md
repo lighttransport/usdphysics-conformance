@@ -41,7 +41,13 @@ Kinds: `spec-gap` (the text does not determine the behaviour), `spec-inconsisten
 
 ## Dataset (SimReady physics assets, 576 scenes)
 
-Validated across the PhysX, MuJoCo and Newton variants; the asset files were not modified.
+Dataset: NVIDIA SimReady assets, public at <https://huggingface.co/datasets/nvidia/simready-assets>
+(576 scene directories, each `<scene>/simready_usd/sm_<scene>_01.usd[a]`). Assets are read-only
+inputs obtained from that dataset and are not redistributed here; asset names are the dataset's
+public directory names. The dataset revision is not pinned by the local copy used for the run
+(downloaded before this registry existed), so re-check a row against the current revision before
+filing it upstream. Validated across the PhysX, MuJoCo and Newton variants; the asset files were
+not modified.
 
 | id | assets | finding | kind | status |
 | --- | --- | --- | --- | --- |
