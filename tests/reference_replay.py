@@ -11,7 +11,7 @@ import warnings
 
 warnings.simplefilter('ignore')
 try:
-    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdValidation
 except ImportError:
     print('SKIP: pxr not importable')
     sys.exit(77)
@@ -100,6 +100,69 @@ check('PHYS-006', tokens == ['none', 'convexDecomposition', 'convexHull', 'bound
 scene = list(descs(rec, UsdPhysics.ObjectType.Scene).values())[0]
 check('PHYS-010', abs(scene.gravityMagnitude + 9.81) < 1e-5,
       f'authored -9.81 reported as {scene.gravityMagnitude} (not replaced by earth gravity)')
+
+# Reference validators (usdPhysicsValidators): which rules the code enforces beyond the text.
+validators = [v for v in UsdValidation.ValidationRegistry().GetOrLoadAllValidators()
+              if v.GetMetadata().name.startswith('usdPhysicsValidators:')]
+context = UsdValidation.ValidationContext(validators)
+
+
+def validator_errors(build):
+    stage = Usd.Stage.CreateInMemory()
+    UsdGeom.SetStageUpAxis(stage, 'Z')
+    build(stage)
+    return {str(e.GetIdentifier().GetText() if hasattr(e.GetIdentifier(), 'GetText') else e.GetIdentifier())
+            for e in context.Validate(stage)}
+
+
+def rigid(stage):
+    prim = UsdGeom.Xform.Define(stage, '/B').GetPrim()
+    UsdPhysics.RigidBodyAPI.Apply(prim)
+    return prim
+
+
+def axes_only(stage):
+    UsdPhysics.MassAPI.Apply(rigid(stage)).CreatePrincipalAxesAttr(Gf.Quatf(1, 0, 0, 0))
+
+
+def negative_mass(stage):
+    UsdPhysics.MassAPI.Apply(rigid(stage)).CreateMassAttr(-10)
+
+
+def dangling(stage):
+    rigid(stage)
+    UsdPhysics.RevoluteJoint.Define(stage, '/J').CreateBody0Rel().SetTargets(['/Nope'])
+
+
+def partial_com(stage):
+    UsdPhysics.MassAPI.Apply(rigid(stage)).CreateCenterOfMassAttr(Gf.Vec3f(0, -math.inf, 1))
+
+
+def inverted_limits(stage):
+    rigid(stage)
+    j = UsdPhysics.RevoluteJoint.Define(stage, '/J')
+    j.CreateBody0Rel().SetTargets(['/B'])
+    j.CreateAxisAttr('X')
+    j.CreateLowerLimitAttr(10)
+    j.CreateUpperLimitAttr(5)
+
+
+def sdf(stage):
+    m = UsdGeom.Mesh.Define(stage, '/M')
+    UsdPhysics.CollisionAPI.Apply(m.GetPrim())
+    UsdPhysics.MeshCollisionAPI.Apply(m.GetPrim()).CreateApproximationAttr('sdf')
+
+
+R = 'usdPhysicsValidators:'
+e = validator_errors(axes_only)
+check('PHYS-001', R + 'RigidBodyChecker.InertiaInvalidValues' in e, f'reference validator on axes-only: {sorted(e)}')
+e = validator_errors(negative_mass)
+check('PHYS-003', R + 'RigidBodyChecker.MassInvalidValues' in e, f'reference validator on mass=-10: {sorted(e)}')
+e = validator_errors(dangling)
+check('PHYS-005', R + 'PhysicsJointChecker.JointInvalidPrimRel' in e, f'reference validator on dangling target: {sorted(e)}')
+for ident, build in (('PHYS-002', partial_com), ('PHYS-004', inverted_limits), ('PHYS-006', sdf)):
+    e = validator_errors(build)
+    check(ident, not e, f'reference validator reports nothing: {sorted(e) or "none"}')
 
 print(f'{len(failures)} failing observation(s)')
 sys.exit(1 if failures else 0)
