@@ -1,0 +1,10 @@
+#usda 1.0
+(
+    defaultPrim = "B"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "B" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+{
+    def Plane "p" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {}
+}

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Replay the PHYS findings against stock OpenUSD (usd-core wheel).
+"""Replay the registry findings against stock OpenUSD (usd-core wheel).
 
 Each check authors a tiny in-memory stage and asserts what the reference parser
-(`UsdPhysics.LoadUsdPhysicsFromRange`) and schema API report. Exit 0 = every
+(`UsdPhysics.UsdPhysicsLoadStageFromPrimRange`) and schema API report. Exit 0 = every
 observation matches the claim in verif/lean/ISSUES.md; 77 = pxr not importable (skip).
+PHYS rows use in-memory stages; the reference side of IMPL-006/007 uses tests/fixtures/.
 """
 import math
 import sys
 import warnings
+from pathlib import Path
 
 warnings.simplefilter('ignore')
 try:
@@ -26,7 +28,7 @@ def check(ident, cond, detail):
 
 
 def load(stage):
-    return UsdPhysics.LoadUsdPhysicsFromRange(stage, [Sdf.Path.absoluteRootPath])
+    return UsdPhysics.UsdPhysicsLoadStageFromPrimRange(stage, [Sdf.Path.absoluteRootPath])
 
 
 def descs(records, kind):
@@ -88,6 +90,9 @@ check('PHYS-004', inv.limit.enabled and (inv.limit.lower, inv.limit.upper) == (1
 d, a = joints['/J_dangling'], joints['/J_anchor']
 check('PHYS-005', str(d.body0) == str(a.body0) == '' and str(d.rel0) in ('', '/Nope') ,
       f'dangling body0={str(d.body0)!r} rel0={str(d.rel0)!r}; unauthored body0={str(a.body0)!r}')
+
+check('PHYS-005', d.isValid and d.jointEnabled,
+      f'dangling joint is still parsed: isValid={d.isValid} jointEnabled={d.jointEnabled}')
 
 # PHYS-006: allowedTokens is the closed six-token list; 'sdf' is accepted and reported verbatim.
 tokens = list(mca.GetApproximationAttr().GetMetadata('allowedTokens'))
@@ -163,6 +168,30 @@ check('PHYS-005', R + 'PhysicsJointChecker.JointInvalidPrimRel' in e, f'referenc
 for ident, build in (('PHYS-002', partial_com), ('PHYS-004', inverted_limits), ('PHYS-006', sdf)):
     e = validator_errors(build)
     check(ident, not e, f'reference validator reports nothing: {sorted(e) or "none"}')
+
+# OpenUSD 26.11 rules on enabled prims and plane colliders (no PHYS row: the reference follows them).
+# The fixtures are the LightUSD repros of IMPL-006 and IMPL-007.
+FIXTURES = Path(__file__).resolve().parent / 'fixtures'
+
+
+def unit_cube(prim):
+    info = UsdPhysics.RigidBodyAPI.MassInformation()
+    info.volume, info.inertia = 1.0, Gf.Matrix3f(1.0 / 6.0)
+    info.centerOfMass = info.localPos = Gf.Vec3f(0)
+    info.localRot = Gf.Quatf(1, 0, 0, 0)
+    return info
+
+
+stage = Usd.Stage.Open(str(FIXTURES / 'disabled_mass.usda'))
+masses = {name: UsdPhysics.RigidBodyAPI(stage.GetPrimAtPath(f'/W/{name}')).ComputeMassProperties(unit_cube)[0]
+          for name in ('DisabledCollider', 'Outer')}
+check('IMPL-006', abs(masses['DisabledCollider'] - 1000) < 1e-3,
+      f"disabled collider excluded: {masses['DisabledCollider']:g} kg from two unit cubes, one disabled")
+check('IMPL-006', abs(masses['Outer'] - 2000) < 1e-3,
+      f"colliders under a disabled nested body belong to the outer body: {masses['Outer']:g} kg")
+plane = {str(e.GetIdentifier()) for e in context.Validate(Usd.Stage.Open(str(FIXTURES / 'plane_dynamic.usda')))}
+check('IMPL-007', R + 'ColliderChecker.ColliderPlaneDynamic' in plane,
+      f'plane collider on a dynamic body is reported: {sorted(plane)}')
 
 print(f'{len(failures)} failing observation(s)')
 sys.exit(1 if failures else 0)

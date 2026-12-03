@@ -51,7 +51,7 @@ git grep -IlP '\x00' >/dev/null 2>&1; git ls-files -z | xargs -0 file --mime 2>/
 echo "== repo gates"
 bash scripts/check-lean-issues.sh >/dev/null && echo "ok: issue tags" || fail "issue tags"
 python3 scripts/check-lean-spec-citations.py --max-unverified 0 >/dev/null && echo "ok: citations" || fail "citations"
-(cd openusd/26.05 && sha256sum -c SHA256SUMS >/dev/null) && echo "ok: spec hashes" || fail "spec hashes"
+for d in openusd/*/; do (cd "$d" && sha256sum -c SHA256SUMS >/dev/null) || fail "spec hashes: $d"; done; echo "checked: spec hashes"
 
 echo "== check 4: ask the user before pushing (never automatic)"
 exit $rc

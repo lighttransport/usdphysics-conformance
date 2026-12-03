@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC_DIR = ROOT / 'openusd/26.05'
+SPEC_DIR = ROOT / 'openusd/26.11'
 ISSUES = ROOT / 'verif/lean/ISSUES.md'
 SOURCES = ROOT / 'verif/lean/PhysSpec'
 DOCS = {'schema': 'schema.usda', 'parsingUtils': 'parsingUtils.dox', 'overview': 'overview.dox'}

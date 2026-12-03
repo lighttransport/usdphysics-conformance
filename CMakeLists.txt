@@ -27,8 +27,10 @@ if(LAKE)
 endif()
 gate(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
 gate(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-citations.py --max-unverified 0)
-gate(spec_provenance sha256sum -c SHA256SUMS)
-set_tests_properties(spec_provenance PROPERTIES WORKING_DIRECTORY ${SRC}/openusd/26.05)
+foreach(version 26.05 26.11)
+  gate(spec_provenance_${version} sha256sum -c SHA256SUMS)
+  set_tests_properties(spec_provenance_${version} PROPERTIES WORKING_DIRECTORY ${SRC}/openusd/${version})
+endforeach()
 
 if(LIGHTUSD_BUILD_DIR AND EXISTS ${LIGHTUSD_BUILD_DIR}/lusdchecker AND SIMREADY_ASSETS)
   add_test(NAME simready_physics_validate

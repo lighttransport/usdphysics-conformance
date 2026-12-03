@@ -1,0 +1,33 @@
+#usda 1.0
+(
+    defaultPrim = "W"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "W"
+{
+    def Xform "DisabledCollider" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        def Cube "on" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+            double size = 1
+        }
+        def Cube "off" (prepend apiSchemas = ["PhysicsCollisionAPI"])
+        {
+            double size = 1
+            bool physics:collisionEnabled = false
+        }
+    }
+    def Xform "Outer" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        def Cube "c" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+            double size = 1
+        }
+        def Xform "DisabledNested" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+        {
+            bool physics:rigidBodyEnabled = false
+            def Cube "c" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+            double size = 1
+        }
+        }
+    }
+}
