@@ -1,11 +1,33 @@
-# Define physics:centerOfMass sentinel and partly infinite values
+<!-- Local draft, not filed. PHYS-002 in verif/lean/ISSUES.md. -->
+# UsdPhysics: document the physics:centerOfMass sentinel and partly infinite values
 
-Local draft (PHYS-002 in `verif/lean/ISSUES.md`), checked against the official OpenUSD 26.11 Python wheel with `tests/reference_replay.py`.
+The fallback of `physics:centerOfMass` is `(-inf, -inf, -inf)`, but the documentation only says "Center of mass in the prim's local space." ([`schema.usda` L252-257](https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/pxr/usd/usdPhysics/schema.usda#L252-L257)). Nothing says that the fallback means "not authored", or what a vector that is infinite in only some components means. One asset in a 576-scene subset of `nvidia/simready-assets` authors such a vector.
 
-The fallback of `physics:centerOfMass` is `(-inf, -inf, -inf)`, which implementations treat as "not authored", but the attribute documentation only says "Center of mass in the prim's local space." [Schema](https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.05/pxr/usd/usdPhysics/schema.usda)
+## Steps to reproduce
 
-A vector that is infinite in only some components (one real asset authors such a value) is stored unchanged and has no defined meaning.
+```python
+from pxr import Gf, Usd, UsdPhysics
 
-Please document the sentinel and say whether a partly infinite vector is invalid, per-component "unset", or undefined.
+stage = Usd.Stage.CreateInMemory()
+import math
 
-Run `python repro.py` with the OpenUSD bindings.
+mass = UsdPhysics.MassAPI.Apply(stage.DefinePrim("/P", "Xform"))
+print("fallback:", mass.GetCenterOfMassAttr().Get())
+mass.CreateCenterOfMassAttr(Gf.Vec3f(0, -math.inf, 1))
+print("authored:", mass.GetCenterOfMassAttr().Get())
+```
+
+## Observed
+
+```
+fallback: (-inf, -inf, -inf)
+authored: (0, -inf, 1)
+```
+
+## Requested change
+
+Please document the sentinel, and say whether a partly infinite vector is invalid, means "unset" per component, or is undefined.
+
+## Environment
+
+`usd-core` 26.11 wheel; text references are to tag `v26.11.1`.

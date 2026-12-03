@@ -1,13 +1,14 @@
-"""Apply the inverted-limit lock rule to revolute/prismatic joints too."""
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
-import math, warnings
-warnings.simplefilter("ignore")
-st = Usd.Stage.CreateInMemory()
-b = st.DefinePrim("/B", "Xform"); UsdPhysics.RigidBodyAPI.Apply(b)
-for name, lo, hi in (("inv", 10, 5), ("eq", 5, 5)):
-    j = UsdPhysics.RevoluteJoint.Define(st, "/J_" + name)
-    j.CreateBody0Rel().SetTargets(["/B"]); j.CreateAxisAttr("X")
-    j.CreateLowerLimitAttr(lo); j.CreateUpperLimitAttr(hi)
-rec = UsdPhysics.LoadUsdPhysicsFromRange(st, [Sdf.Path.absoluteRootPath])
-for p, d in zip(*rec[UsdPhysics.ObjectType.RevoluteJoint]):
-    print(p, d.limit.enabled, d.limit.lower, d.limit.upper)
+"""UsdPhysics: say whether the inverted-limit lock rule applies to revolute and prismatic joints"""
+from pxr import Sdf, Usd, UsdPhysics
+
+stage = Usd.Stage.CreateInMemory()
+UsdPhysics.RigidBodyAPI.Apply(stage.DefinePrim("/B", "Xform"))
+for name, low, high in (("inverted", 10, 5), ("equal", 5, 5)):
+    joint = UsdPhysics.RevoluteJoint.Define(stage, "/" + name)
+    joint.CreateBody0Rel().SetTargets(["/B"])
+    joint.CreateAxisAttr("X")
+    joint.CreateLowerLimitAttr(low)
+    joint.CreateUpperLimitAttr(high)
+records = UsdPhysics.UsdPhysicsLoadStageFromPrimRange(stage, [Sdf.Path.absoluteRootPath])
+for path, desc in zip(*records[UsdPhysics.ObjectType.RevoluteJoint]):
+    print(path, "enabled:", desc.limit.enabled, "lower:", desc.limit.lower, "upper:", desc.limit.upper)

@@ -1,9 +1,33 @@
-# Allow or forbid vendor tokens in physics:approximation
+<!-- Local draft, not filed. PHYS-006 in verif/lean/ISSUES.md. -->
+# UsdPhysics: say whether vendor schemas may extend physics:approximation tokens
 
-Local draft (PHYS-006 in `verif/lean/ISSUES.md`), checked against the official OpenUSD 26.11 Python wheel with `tests/reference_replay.py`.
+`physics:approximation` lists six `allowedTokens` ([`schema.usda` L335-336](https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.11.1/pxr/usd/usdPhysics/schema.usda#L335-L336)). PhysX content authors `sdf` together with `PhysxSDFMeshCollisionAPI`. The attribute accepts it and the parser reports it unchanged, but a consumer that checks `allowedTokens` rejects the asset.
 
-`physics:approximation` lists six `allowedTokens`, but PhysX content authors `sdf` together with `PhysxSDFMeshCollisionAPI`. The attribute accepts it, the parser reports it verbatim, and a strict token check rejects the asset. [Schema](https://github.com/PixarAnimationStudios/OpenUSD/blob/v26.05/pxr/usd/usdPhysics/schema.usda)
+## Steps to reproduce
 
-Please say whether vendor schemas may extend the token set (and how a consumer should treat unknown tokens).
+```python
+from pxr import Sdf, Usd, UsdGeom, UsdPhysics
 
-Run `python repro.py` with the OpenUSD bindings.
+stage = Usd.Stage.CreateInMemory()
+prim = UsdGeom.Mesh.Define(stage, "/M").GetPrim()
+UsdPhysics.CollisionAPI.Apply(prim)
+approximation = UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr("sdf")
+print("allowedTokens:", approximation.GetMetadata("allowedTokens"))
+records = UsdPhysics.UsdPhysicsLoadStageFromPrimRange(stage, [Sdf.Path.absoluteRootPath])
+print("parsed:", [d.approximation for d in records[UsdPhysics.ObjectType.MeshShape][1]])
+```
+
+## Observed
+
+```
+allowedTokens: [none, convexDecomposition, convexHull, boundingSphere, boundingCube, meshSimplification]
+parsed: ['sdf']
+```
+
+## Requested change
+
+Please say whether vendor schemas may add tokens, and how a consumer should treat a token it does not know.
+
+## Environment
+
+`usd-core` 26.11 wheel; text references are to tag `v26.11.1`.

@@ -1,8 +1,7 @@
-"""Clarify that an authored negative gravityMagnitude is a request, not a value."""
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
-import math, warnings
-warnings.simplefilter("ignore")
-st = Usd.Stage.CreateInMemory()
-UsdPhysics.Scene.Define(st, "/S").CreateGravityMagnitudeAttr(-9.81)
-rec = UsdPhysics.LoadUsdPhysicsFromRange(st, [Sdf.Path.absoluteRootPath])
-print("descriptor gravityMagnitude:", rec[UsdPhysics.ObjectType.Scene][1][0].gravityMagnitude)
+"""UsdPhysics: say who applies the "negative gravityMagnitude means earth gravity" substitution"""
+from pxr import Sdf, Usd, UsdPhysics
+
+stage = Usd.Stage.CreateInMemory()
+UsdPhysics.Scene.Define(stage, "/S").CreateGravityMagnitudeAttr(-9.81)
+records = UsdPhysics.UsdPhysicsLoadStageFromPrimRange(stage, [Sdf.Path.absoluteRootPath])
+print("parsed gravityMagnitude:", records[UsdPhysics.ObjectType.Scene][1][0].gravityMagnitude)
