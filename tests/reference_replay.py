@@ -170,7 +170,7 @@ for ident, build in (('PHYS-002', partial_com), ('PHYS-004', inverted_limits), (
     check(ident, not e, f'reference validator reports nothing: {sorted(e) or "none"}')
 
 # OpenUSD 26.11 rules on enabled prims and plane colliders (no PHYS row: the reference follows them).
-# The fixtures are the LightUSD repros of IMPL-006 and IMPL-007.
+# The fixtures are the repros of IMPL-006 and IMPL-007 (both fixed in LightUSD).
 FIXTURES = Path(__file__).resolve().parent / 'fixtures'
 
 
