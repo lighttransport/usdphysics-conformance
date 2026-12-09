@@ -1,7 +1,7 @@
 # Status
 
-Baseline: OpenUSD v26.11.1 text (`openusd/26.11/`), replayed against the `usd-core` 26.11 wheel.
-Last full re-check: 2026-12-04.
+OpenUSD baseline is v26.11.1 text (`openusd/26.11/`), with replays against the `usd-core` 26.11 wheel.
+The historical SimReady corpus run was last checked on 2026-12-04.
 
 Model: `verif/lean/PhysSpec` — 5 modules, 32 theorems, all closed by kernel `decide`/`simp`
 (no `sorry`, no `native_decide`, axioms limited to the Lean core set).
@@ -13,28 +13,29 @@ Model: `verif/lean/PhysSpec` — 5 modules, 32 theorems, all closed by kernel `d
 | Joint | body resolution, anchor vs dangling target, constraint predicate, limit lock rule | joint frames, drives, articulation roots |
 | Scene | gravity sentinels | gravity direction normalization with `upAxis` (see usdspec-conformance `PhysicsResolve.lean`) |
 
-Findings: 7 specification (`PHYS-001..006, 010`), 7 implementation (6 fixed, 1 open), 3 dataset.
+Findings: 7 specification (`PHYS-001..006, 010`), 7 implementation (7 fixes verified on the RC fixtures), 3 dataset.
 
 - `tests/reference_replay.py` replays all seven specification rows and the reference side of
-  IMPL-006/007 against the stock wheel (`scripts/setup-oracle.sh`; ctest `reference_replay`).
+  IMPL-005 through IMPL-007 against the stock wheel (`scripts/setup-oracle.sh`; ctest `reference_replay`).
 - The 26.11 text changes touch none of the seven specification rows.
-- Open in LightUSD: IMPL-005 (instance policy). IMPL-006 and IMPL-007 are fixed on its `dev` branch.
 - Dataset rows re-checked with `scripts/simready_validate.py` on the 576-scene subset of revision
   `99bb6c7c1247`: PhysX 569 clean roots, MuJoCo 565, Newton 565, with the same assets as before.
 
 LightUSD `core_test_simready_physics` on the same subset: 2559 checks pass, 0 fail (573 physics
 payloads, 258 runnables and 576 composed roots under each of the three variant selections).
 
-## LightUSD v1.1.0 RC integration audit
+## LightUSD v1.1.0 RC audit
 
-Candidate: LightUSD `14857d1825dbc4b821873ec3ec750122108ee070`, a local merge of
-`main` at `4d873fc0e` and `dev` at `ce999cfd0`. Results apply to that tree.
-The integration tip `eaa9f9352c09614cf9307ff2741c2c6e58e37e81`
-adds only a CTest timeout change. The deep MaterialX test passed after that
-change, and the eight conformance checks still passed. The release audit
-remains open until the merged `main` is verified.
+This suite tracks LightUSD v1.1.0 (RC) at commit
+`999072528e1ac2314cd1e01fe4099d56547eeebe`, after the integration merge.
+[LightUSD RC source](https://github.com/lighttransport/LightUSD/tree/999072528e1ac2314cd1e01fe4099d56547eeebe)
 
-| Check | Integration results |
+All eight conformance checks passed on 2026-12-09 using the stock OpenUSD
+wheel and the integration build of `lusdchecker` and `usd-mass-props`.
+The native sources used by those tools are identical at the pinned RC commit.
+The pin is a source commit because the RC is untagged.
+
+| Check | Result |
 | --- | --- |
 | Lean build, axiom audit, issue tags, citations, source hashes | 6 passed |
 | Reference replay | Passed with stock `usd-core==26.11` under Python 3.11 |

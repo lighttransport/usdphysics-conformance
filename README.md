@@ -14,6 +14,12 @@ the broader USD model lives in [usdspec-conformance](https://github.com/lighttra
 
 Status and findings: [doc/STATUS.md](doc/STATUS.md), [verif/lean/ISSUES.md](verif/lean/ISSUES.md).
 
+## LightUSD v1.1.0 RC
+
+The suite tracks LightUSD v1.1.0 (RC) at
+`999072528e1ac2314cd1e01fe4099d56547eeebe`. The audit records checked behavior
+and the remaining corpus coverage. [RC audit](doc/STATUS.md#lightusd-v110-rc-audit)
+
 ## Layout
 
 | Path | Contents |
