@@ -1,0 +1,28 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "World"
+{
+    def Xform "Source"
+    {
+        def Xform "Target"
+        {
+        }
+    }
+    def Xform "Body" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        def Xform "Rig" (
+            instanceable = true
+            prepend references = </World/Source>
+        )
+        {
+        }
+    }
+    def PhysicsFixedJoint "Joint"
+    {
+        rel physics:body0 = </World/Body/Rig/Target>
+    }
+}

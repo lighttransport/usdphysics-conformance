@@ -22,7 +22,8 @@ Status and findings: [doc/STATUS.md](doc/STATUS.md), [verif/lean/ISSUES.md](veri
 | `verif/lean/PhysSpec/` | The model and proofs (`Ext`, `Mass`, `Collision`, `Joint`, `Scene`) |
 | `verif/lean/ISSUES.md` | Findings registry |
 | `scripts/` | Gates (issue tags, citations, axiom audit) and the SimReady validator |
-| `tests/reference_replay.py` | Replays every PHYS row, and the reference side of IMPL-006/007, against stock OpenUSD (usd-core wheel) |
+| `tests/reference_replay.py` | Replays every PHYS row, and the reference side of IMPL-005 through IMPL-007, against stock OpenUSD (usd-core wheel) |
+| `tests/lightusd_replay.py` | Checks IMPL-005 through IMPL-007 against LightUSD binaries from the candidate build |
 | `tests/fixtures/` | Small repro stages for implementation rows |
 | `issues/` | Draft upstream issue reports with repros |
 
@@ -33,8 +34,12 @@ cd verif/lean && lake build && cd ../..       # core Lean 4.35, no Mathlib
 cmake -S . -B build $(scripts/setup-oracle.sh | tail -1)   # installs the usd-core wheel into build/
 ctest --test-dir build --output-on-failure
 
-# Dataset gate (needs a LightUSD build with lusdchecker and the SimReady assets):
-cmake -S . -B build -DLIGHTUSD_BUILD_DIR=<LightUSD build> -DSIMREADY_ASSETS=<assets dir>
+# LightUSD replay (build lusdchecker and usd-mass-props in the candidate checkout):
+cmake -S . -B build -DLIGHTUSD_BUILD_DIR=<LightUSD build>
+ctest --test-dir build -R lightusd_replay --output-on-failure
+
+# Optional dataset report (add the existing SimReady checkout):
+cmake -S . -B build -DSIMREADY_ASSETS=<assets dir>
 ```
 
 The LightUSD side of the work (corpus test `core_test_simready_physics`, `QueryPhysics`,

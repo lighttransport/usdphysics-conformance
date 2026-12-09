@@ -173,6 +173,11 @@ for ident, build in (('PHYS-002', partial_com), ('PHYS-004', inverted_limits), (
 # The fixtures are the repros of IMPL-006 and IMPL-007 (both fixed in LightUSD).
 FIXTURES = Path(__file__).resolve().parent / 'fixtures'
 
+instance = Usd.Stage.Open(str(FIXTURES / 'joint_instance_target.usda'))
+instance_errors = {str(e.GetIdentifier()) for e in context.Validate(instance)}
+check('IMPL-005', instance.GetPrimAtPath('/World/Body/Rig/Target').IsInstanceProxy() and not instance_errors,
+      f'reference validates the joint targeting an instance proxy: {sorted(instance_errors)}')
+
 
 def unit_cube(prim):
     info = UsdPhysics.RigidBodyAPI.MassInformation()
@@ -192,6 +197,11 @@ check('IMPL-006', abs(masses['Outer'] - 2000) < 1e-3,
 plane = {str(e.GetIdentifier()) for e in context.Validate(Usd.Stage.Open(str(FIXTURES / 'plane_dynamic.usda')))}
 check('IMPL-007', R + 'ColliderChecker.ColliderPlaneDynamic' in plane,
       f'plane collider on a dynamic body is reported: {sorted(plane)}')
+
+static = {str(e.GetIdentifier()) for e in
+          context.Validate(Usd.Stage.Open(str(FIXTURES / 'plane_static_kinematic.usda')))}
+check('IMPL-007', R + 'ColliderChecker.ColliderPlaneDynamic' not in static,
+      f'static and kinematic planes do not trigger the dynamic-plane rule: {sorted(static)}')
 
 print(f'{len(failures)} failing observation(s)')
 sys.exit(1 if failures else 0)

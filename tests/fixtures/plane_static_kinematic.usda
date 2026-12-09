@@ -1,0 +1,19 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "World"
+{
+    def Plane "Static" (prepend apiSchemas = ["PhysicsCollisionAPI"])
+    {
+    }
+    def Xform "Kinematic" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        bool physics:kinematicEnabled = true
+        def Plane "Collider" (prepend apiSchemas = ["PhysicsCollisionAPI"])
+        {
+        }
+    }
+}

@@ -6,7 +6,7 @@ Usage: python3 -I simready_validate.py ASSETS_DIR LUSDCHECKER [JOBS] [--variants
 Runs `lusdchecker --groups physics --composed -s ROOT` per scene
 (ASSETS_DIR/<scene>/simready_usd/sm_<scene>_01.usd[a]); output is captured through
 pipes, nothing is written to disk. Prints a TSV (severity, rule, findings, assets,
-example) preceded by `# roots=N clean=M`. Exit 0 always; the table is the report.
+example) preceded by `# roots=N clean=M`. Exit 0 on a completed scan; a missing corpus or checker failure is an error.
 """
 import re
 import subprocess
@@ -34,6 +34,9 @@ for scene in sorted(p for p in assets.iterdir() if p.is_dir()):
             roots.append(r)
             break
 
+if not roots:
+    sys.exit(f'No SimReady roots found in {assets}')
+
 line_re = re.compile(r'^(ERROR|WARNING|WARN) \[([^\]]+)\] (\S+)')
 
 
@@ -52,7 +55,7 @@ def run(root):
         if m:
             msg = l.split('] ', 2)[-1] if '] ' in l else ''
             out.append((m.group(1), m.group(2), m.group(3) + ' :: ' + msg[-160:]))
-    if p.returncode not in (0, 1) and not out:
+    if p.returncode not in (0, 1) or (p.returncode == 1 and not out):
         out.append(('CRASH', f'rc={p.returncode}', ''))
     return root, out
 
@@ -67,3 +70,5 @@ print(f'# roots={len(roots)} clean={clean}')
 print('severity\trule\tfindings\tassets\texample')
 for (sev, rule), items in sorted(by_rule.items(), key=lambda kv: -len(kv[1])):
     print(f'{sev}\t{rule}\t{len(items)}\t{len({a for a, _ in items})}\t{items[0][0]} {items[0][1][:200]}')
+
+sys.exit(1 if any(sev in ('CRASH', 'TIMEOUT') for sev, _ in by_rule) else 0)

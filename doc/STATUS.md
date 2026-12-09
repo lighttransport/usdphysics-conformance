@@ -24,3 +24,28 @@ Findings: 7 specification (`PHYS-001..006, 010`), 7 implementation (6 fixed, 1 o
 
 LightUSD `core_test_simready_physics` on the same subset: 2559 checks pass, 0 fail (573 physics
 payloads, 258 runnables and 576 composed roots under each of the three variant selections).
+
+## LightUSD v1.1.0 RC integration audit
+
+Candidate: LightUSD `14857d1825dbc4b821873ec3ec750122108ee070`, a local merge of
+`main` at `4d873fc0e` and `dev` at `ce999cfd0`. Results apply to that tree.
+The release audit remains open until the merged `main` is verified.
+
+| Check | Integration results |
+| --- | --- |
+| Lean build, axiom audit, issue tags, citations, source hashes | 6 passed |
+| Reference replay | Passed with stock `usd-core==26.11` under Python 3.11 |
+| LightUSD replay | Passed IMPL-005 through IMPL-007 with the candidate's native tools |
+| Stock joint parity | 3 fixtures passed, including the instance proxy, with 0 failures and 0 skips |
+| Instancing parity | Mass properties and MJCF agreed for both instances |
+| SimReady corpus | Unverified. The pinned 576-scene subset was unavailable. The historical counts above come from a separate run. |
+
+The LightUSD replay accepted the joint targeting an instance proxy in both layer
+and composed validation. It also reproduced the stock 1,000 kg and 2,000 kg
+masses, excluded the disabled nested body, rejected a dynamic plane, and
+accepted static and kinematic planes.
+
+Configure CTest with the stock oracle flags from `scripts/setup-oracle.sh` and
+`-DLIGHTUSD_BUILD_DIR=<candidate build>`, then run
+`ctest --test-dir build --output-on-failure`. The candidate build must contain
+`usd-mass-props` and `lusdchecker`.

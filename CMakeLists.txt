@@ -3,7 +3,7 @@ project(usdphysics_conformance NONE)
 enable_testing()
 
 # No C++ of its own: CMake is a ctest runner for the Lean proofs and the gates.
-#   -DLIGHTUSD_BUILD_DIR=<LightUSD build dir>   (corpus test, lusdchecker)
+#   -DLIGHTUSD_BUILD_DIR=<LightUSD build dir>   (LightUSD replay and optional dataset reports)
 #   -DSIMREADY_ASSETS=<SimReady assets dir>     (optional dataset gate)
 set(LIGHTUSD_BUILD_DIR "" CACHE PATH "LightUSD build directory")
 set(ORACLE_PYTHON "" CACHE STRING "Python used with the stock OpenUSD wheel (scripts/setup-oracle.sh)")
@@ -32,7 +32,18 @@ foreach(version 26.05 26.11)
   set_tests_properties(spec_provenance_${version} PROPERTIES WORKING_DIRECTORY ${SRC}/openusd/${version})
 endforeach()
 
-if(LIGHTUSD_BUILD_DIR AND EXISTS ${LIGHTUSD_BUILD_DIR}/lusdchecker AND SIMREADY_ASSETS)
+if(LIGHTUSD_BUILD_DIR)
+  foreach(tool lusdchecker usd-mass-props)
+    if(NOT EXISTS "${LIGHTUSD_BUILD_DIR}/${tool}${CMAKE_EXECUTABLE_SUFFIX}")
+      message(FATAL_ERROR "LIGHTUSD_BUILD_DIR does not contain ${tool}")
+    endif()
+  endforeach()
+  add_test(NAME lightusd_replay
+           COMMAND ${Python3_EXECUTABLE} ${SRC}/tests/lightusd_replay.py "${LIGHTUSD_BUILD_DIR}")
+  set_tests_properties(lightusd_replay PROPERTIES LABELS "conformance" TIMEOUT 240)
+endif()
+
+if(LIGHTUSD_BUILD_DIR AND SIMREADY_ASSETS)
   add_test(NAME simready_physics_validate
            COMMAND ${Python3_EXECUTABLE} -I ${SRC}/scripts/simready_validate.py
                    ${SIMREADY_ASSETS} ${LIGHTUSD_BUILD_DIR}/lusdchecker 4)
