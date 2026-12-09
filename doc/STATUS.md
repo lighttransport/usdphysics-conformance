@@ -29,15 +29,22 @@ payloads, 258 runnables and 576 composed roots under each of the three variant s
 
 Candidate: LightUSD `14857d1825dbc4b821873ec3ec750122108ee070`, a local merge of
 `main` at `4d873fc0e` and `dev` at `ce999cfd0`. Results apply to that tree.
-The release audit remains open until the merged `main` is verified.
+The integration tip `eaa9f9352c09614cf9307ff2741c2c6e58e37e81`
+adds only a CTest timeout change. The deep MaterialX test passed after that
+change, and the eight conformance checks still passed. The release audit
+remains open until the merged `main` is verified.
 
 | Check | Integration results |
 | --- | --- |
 | Lean build, axiom audit, issue tags, citations, source hashes | 6 passed |
 | Reference replay | Passed with stock `usd-core==26.11` under Python 3.11 |
+| Existing LightUSD regressions | IMPL-001/002 physics query and IMPL-004 weaker-reference graft passed. For IMPL-003, the checker accepted `sdf` with the PhysX extension and rejected it without the extension. |
 | LightUSD replay | Passed IMPL-005 through IMPL-007 with the candidate's native tools |
 | Stock joint parity | 3 fixtures passed, including the instance proxy, with 0 failures and 0 skips |
 | Instancing parity | Mass properties and MJCF agreed for both instances |
+| Pages demo smoke tests | SimReady and MuJoCo Menagerie passed on the built site using local fixtures |
+| Menagerie MJCF/USD/MJCF closure | 69 of 69 models passed with the local pinned checkout |
+| WASM browser feature contract | WASM32 and WASM64 passed in the browser and module Worker |
 | SimReady corpus | Unverified. The pinned 576-scene subset was unavailable. The historical counts above come from a separate run. |
 
 The LightUSD replay accepted the joint targeting an instance proxy in both layer
